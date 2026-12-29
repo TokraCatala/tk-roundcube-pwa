@@ -31,7 +31,10 @@
     function hint() {
         var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-        if (!rcmail.env.pwa_app_hint || installed || stored('pwa_app_hint') || $('#pwa-app-hint').length
+        // never on top of a message being read or written
+        var page = rcmail.env.task === 'login' || (rcmail.env.task === 'mail' && !rcmail.env.action);
+
+        if (!page || !rcmail.env.pwa_app_hint || installed || stored('pwa_app_hint') || $('#pwa-app-hint').length
             || !window.matchMedia('(pointer: coarse)').matches || !(prompt || ios)) {
             return;
         }
@@ -54,12 +57,17 @@
         bar.append(close).appendTo(document.body);
     }
 
-    // The browser's bar follows the dark mode of the webmail
+    // The browser's bar takes the colour of the theme, and follows the dark mode of the webmail
     function colour() {
-        var meta = $('meta[name="theme-color"]'), dark = $('html').hasClass('dark-mode');
+        var meta = $('meta[name="theme-color"]'), dark = $('html').hasClass('dark-mode'),
+            light = rcmail.env.pwa_app_color, night = rcmail.env.pwa_app_color_dark;
+
+        if (!meta.length && light) meta = $('<meta name="theme-color">').attr('content', light).appendTo('head');
+
         meta.each(function () {
             if (this.getAttribute('data-light') === null) this.setAttribute('data-light', this.content);
-            this.content = dark ? '#21292c' : this.getAttribute('data-light');
+            var value = dark ? (night || '#21292c') : (light || this.getAttribute('data-light'));
+            if (this.content !== value) this.content = value;
         });
     }
 
@@ -200,6 +208,10 @@
             $('<p class="pwa-app-note">').text(rcmail.gettext('pwa_app.devicenote')).appendTo(form);
         }
     }
+
+    // for the rules of the themes
+    if (rcmail.env.pwa_app_theme) $('html').addClass('pwa-app-theme-' + rcmail.env.pwa_app_theme);
+    if (installed) $('html').addClass('pwa-app-installed');
 
     $(function () {
         colour();

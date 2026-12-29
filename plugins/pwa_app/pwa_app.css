@@ -3,6 +3,10 @@
     display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 14px; border-radius: 12px;
     background: #2c363a; color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); font-size: 15px; line-height: 1.35;
 }
+/* on the list of messages it sits above the round "new message" button */
+html.layout-phone body.task-mail #pwa-app-hint { bottom: calc(112px + env(safe-area-inset-bottom)); }
+/* and it is out of the way while a message or the folders are open */
+html.layout-phone body.task-mail:has(#layout-list.hidden) #pwa-app-hint { display: none; }
 #pwa-app-hint span { flex: 1; }
 #pwa-app-hint button { border: 0; border-radius: 8px; min-height: 44px; font: inherit; cursor: pointer; }
 #pwa-app-hint .pwa-app-install { background: #37beff; color: #06222e; padding: 0 16px; font-weight: bold; }

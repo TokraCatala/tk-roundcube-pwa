@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 29 December 2026 (test version)
+
+- Visual themes: folders with colours, style and icons; each user picks one in Settings.
+- Theme "Outlook Fluent" for the skin si_outlook_fluent.
+- The install notice only shows on the sign-in page and the list of messages, above the "new message"
+  button.
+- Works together with identity_switch, and with per-server TLS options of the mail server.
+
 ## 0.1.0 — 29 December 2026
 
 First version: installable app, back button, offline page, "send later" button on phones, optional

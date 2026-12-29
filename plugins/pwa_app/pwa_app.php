@@ -12,7 +12,9 @@
  */
 class pwa_app extends rcube_plugin
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.2.0';
+
+    private const THEME_NAME = '/^[a-z0-9][a-z0-9_-]{0,31}$/';
 
     private const ICONS = [
         'icon-192.png' => 192,
@@ -24,6 +26,7 @@ class pwa_app extends rcube_plugin
     private $rc;
     private $device;
     private $csp = "default-src 'none'";
+    private $themes;
 
     public function init()
     {
@@ -33,6 +36,8 @@ class pwa_app extends rcube_plugin
         require_once __DIR__ . '/lib/pwa_app_device.php';
         $this->device = new pwa_app_device($this->rc);
         $this->add_hook('startup', [$this, 'startup']);
+        $this->add_hook('preferences_list', [$this, 'preferences_list']);
+        $this->add_hook('preferences_save', [$this, 'preferences_save']);
 
         if ($this->rc->output->type == 'html' && empty($_REQUEST['_framed'])) {
             $this->add_texts('localization/', true);
@@ -90,6 +95,15 @@ class pwa_app extends rcube_plugin
             '<meta name="apple-mobile-web-app-title" content="' . $q($this->short_name()) . '">',
         ]));
 
+        // the theme: a class for its rules, the colour of the bar and its own style sheet
+        $theme = $this->theme();
+        $this->rc->output->set_env('pwa_app_theme', $theme);
+        $this->rc->output->set_env('pwa_app_color', $this->color('theme_color', '', $theme));
+        $this->rc->output->set_env('pwa_app_color_dark', $this->color('theme_color_dark', '', $theme));
+        if ($theme !== '' && $this->is_own_file($css = "themes/{$theme}/app.css")) {
+            $this->include_stylesheet($css);
+        }
+
         $this->rc->output->set_env('pwa_app_back', (bool) $this->rc->config->get('pwa_app_back_button', true));
         $this->rc->output->set_env('pwa_app_hint', (bool) $this->rc->config->get('pwa_app_install_hint', true));
         $this->rc->output->set_env('pwa_app_name', $this->short_name());
@@ -114,11 +128,116 @@ class pwa_app extends rcube_plugin
         return (string) ($this->rc->config->get('pwa_app_short_name') ?: 'Webmail');
     }
 
-    private function color($key, $default)
+    // --- themes: a folder in themes/ with theme.json and, if wanted, app.css and icons/.
+    // Only colours, style and pictures: a theme runs no code
+
+    private function themes()
     {
-        $color = (string) $this->rc->config->get($key);
+        if ($this->themes === null) {
+            $this->themes = [];
+            foreach (glob(__DIR__ . '/themes/*/theme.json') ?: [] as $file) {
+                $name = basename(dirname($file));
+                if (preg_match(self::THEME_NAME, $name) && !is_link($file) && filesize($file) <= 16384
+                    && is_array($data = json_decode((string) file_get_contents($file), true))
+                ) {
+                    $this->themes[$name] = $data;
+                }
+            }
+            ksort($this->themes);
+        }
+
+        return $this->themes;
+    }
+
+    /** May each user pick one in Settings? */
+    private function choice()
+    {
+        return $this->rc->config->get('pwa_app_theme_choice', true) === true
+            && !in_array('pwa_app_user_theme', (array) $this->rc->config->get('dont_override', []));
+    }
+
+    /**
+     * The theme in use. What is served before signing in (icons, the screen while
+     * it opens, the offline page) always follows the server's one.
+     */
+    private function theme($public = false)
+    {
+        $themes = $this->themes();
+        $name = !$public && $this->choice() ? (string) $this->rc->config->get('pwa_app_user_theme') : '';
+
+        if (!isset($themes[$name])) {
+            $name = (string) $this->rc->config->get('pwa_app_theme', 'base');
+        }
+
+        return isset($themes[$name]) ? $name : '';
+    }
+
+    private function theme_label($name)
+    {
+        $label = $this->themes()[$name]['name'] ?? $name;
+
+        if (is_array($label)) {
+            $label = $label[$_SESSION['language'] ?? ''] ?? $label['en_US'] ?? reset($label);
+        }
+
+        return is_string($label) && $label !== '' ? $label : $name;
+    }
+
+    private function color($key, $default, $theme = null)
+    {
+        $color = (string) ($this->themes()[$theme ?? $this->theme(true)][$key] ?? '');
 
         return preg_match('/^#[0-9a-f]{6}$/i', $color) ? $color : $default;
+    }
+
+    // A file of the plugin that is what it says: not a link to somewhere else
+    private function is_own_file($file)
+    {
+        $path = __DIR__ . "/{$file}";
+
+        return is_file($path) && !is_link($path) && strpos((string) realpath($path), realpath(__DIR__) . '/') === 0;
+    }
+
+    public function preferences_list($args)
+    {
+        if ($args['section'] !== 'general' || !$this->choice() || count($this->themes()) < 2) {
+            return $args;
+        }
+
+        $this->add_texts('localization/');
+        $select = new html_select(['name' => '_pwa_app_theme', 'id' => 'rcmfd_pwa_app_theme', 'class' => 'custom-select']);
+        foreach (array_keys($this->themes()) as $name) {
+            $select->add($this->theme_label($name), $name);
+        }
+
+        $args['blocks']['pwa_app'] = [
+            'name' => rcube::Q($this->gettext('appblock')),
+            'options' => ['pwa_app_theme' => [
+                'title' => html::label('rcmfd_pwa_app_theme', rcube::Q($this->gettext('theme'))),
+                'content' => $select->show($this->theme()),
+            ]],
+        ];
+
+        return $args;
+    }
+
+    public function preferences_save($args)
+    {
+        if ($args['section'] !== 'general' || !$this->choice()) {
+            return $args;
+        }
+
+        $name = rcube_utils::get_input_string('_pwa_app_theme', rcube_utils::INPUT_POST);
+
+        if (isset($this->themes()[$name])) {
+            // the whole page has to be drawn again
+            if ($name !== $this->theme()) {
+                $this->rc->output->command('reload', 500);
+            }
+            $args['prefs']['pwa_app_user_theme'] = $name;
+        }
+
+        return $args;
     }
 
     private function icon_path($file)
@@ -127,6 +246,11 @@ class pwa_app extends rcube_plugin
 
         if ($dir !== '' && $this->is_png(rtrim($dir, '/') . "/{$file}")) {
             return rtrim($dir, '/') . "/{$file}";
+        }
+
+        $theme = $this->theme(true);
+        if ($theme !== '' && $this->is_png(__DIR__ . "/themes/{$theme}/icons/{$file}")) {
+            return __DIR__ . "/themes/{$theme}/icons/{$file}";
         }
 
         return __DIR__ . "/icons/{$file}";
@@ -166,8 +290,8 @@ class pwa_app extends rcube_plugin
             'start_url' => './',
             'scope' => './',
             'display' => 'standalone',
-            'theme_color' => $this->color('pwa_app_theme_color', '#f4f4f4'),
-            'background_color' => $this->color('pwa_app_background_color', '#ffffff'),
+            'theme_color' => $this->color('theme_color', '#f4f4f4'),
+            'background_color' => $this->color('background_color', '#ffffff'),
             'icons' => [$icon('icon-192.png'), $icon('icon-512.png'), $icon('maskable-512.png', 'maskable')],
             'shortcuts' => [
                 $shortcut('compose', './?_task=mail&_action=compose'),
@@ -222,7 +346,8 @@ class pwa_app extends rcube_plugin
     {
         $offline = json_encode('./?_task=login&_pwa=offline', JSON_UNESCAPED_SLASHES);
         $icon = json_encode($this->icon_url('icon-192.png'), JSON_UNESCAPED_SLASHES);
-        $cache = 'pwa_app-' . self::VERSION . '-' . substr(md5($icon . $this->name()), 0, 8);
+        $theme = json_encode($this->themes()[$this->theme(true)] ?? null);
+        $cache = 'pwa_app-' . self::VERSION . '-' . substr(md5($icon . $this->name() . $theme), 0, 8);
 
         return <<<JS
             // pwa_app: only the "no connection" page and the icon are kept. No mail, ever.
@@ -260,7 +385,7 @@ class pwa_app extends rcube_plugin
         $css = 'body{font:17px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:flex;align-items:center;'
             . 'justify-content:center;text-align:center;background:#fff;color:#2c363a}main{padding:24px;max-width:22em}'
             . 'img{width:96px;height:96px}a{display:inline-block;margin-top:16px;padding:12px 28px;border-radius:8px;'
-            . 'background:#1a5fb4;color:#fff;text-decoration:none}'
+            . 'background:' . $this->color('button_color', '#1a5fb4') . ';color:#fff;text-decoration:none}'
             . '@media(prefers-color-scheme:dark){body{background:#161b1d;color:#c5d1d3}}';
 
         // no scripts at all, and only this exact style and our own icon

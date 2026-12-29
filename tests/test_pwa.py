@@ -111,6 +111,28 @@ def run():
         if page.locator('a.si-send-later').count():
             check('on a phone "send later" is in the bottom bar', page.locator('.footer a.si-send-later:visible').count() == 1)
 
+        # --- themes, chosen by each user in Settings
+        def choose(theme):
+            page.goto(URL + '?_task=settings&_action=preferences')
+            page.wait_for_timeout(1000)
+            page.locator('#rcmrowgeneral').click()
+            frame = page.frame_locator('#preferences-frame')
+            frame.locator('#rcmfd_pwa_app_theme').wait_for(state='attached')
+            options = frame.locator('#rcmfd_pwa_app_theme option').evaluate_all('o => o.map(e => e.value)')
+            frame.locator('#rcmfd_pwa_app_theme').select_option(theme)
+            page.screenshot(path=f'{SHOTS}/8-theme-setting.png')
+            page.locator('.footer a.submit:visible').first.click()
+            page.wait_for_timeout(3500)
+            page.goto(URL + '?_task=mail')
+            page.wait_for_selector('#messagelist tbody tr')
+            return options, page.evaluate('document.documentElement.className')
+
+        options, classes = choose('base')
+        check('the themes are offered in Settings', 'base' in options and 'fluent' in options, options)
+        check('the chosen theme is applied', 'pwa-app-theme-base' in classes.split(), classes)
+        _, classes = choose('fluent')
+        check('and it can be changed back', 'pwa-app-theme-fluent' in classes.split(), classes)
+
         # --- no connection
         page.goto(URL + '?_task=mail')
         page.wait_for_selector('#messagelist tbody tr')
@@ -118,7 +140,7 @@ def run():
         page.goto(URL + '?_task=addressbook')
         check('without a connection it says so', 'Sense connexió' in page.content(), page.title())
         check('the offline page keeps its style under the strict policy',
-              page.evaluate("getComputedStyle(document.querySelector('a')).backgroundColor") == 'rgb(26, 95, 180)')
+              page.evaluate("getComputedStyle(document.querySelector('a')).backgroundColor") != 'rgba(0, 0, 0, 0)')
         page.screenshot(path=f'{SHOTS}/4-offline.png')
         ctx.set_offline(False)
         page.goto(URL + '?_task=mail')

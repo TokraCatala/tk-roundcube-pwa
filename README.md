@@ -1,6 +1,9 @@
-# pwa_app — your Roundcube as an app, without any app store
+# tk-roundcube-pwa — your Roundcube as an app, without any app store
 
 [Català](README.ca.md)
+
+> **⚠️ Test version, not final.** Only tried in a lab with a simulated phone: not yet on any real
+> phone or live server. Try it on a copy of your server first. Design and options may still change.
 
 A Roundcube plugin that lets you install your own webmail on Android, iPhone and computers as an app
 (a PWA): its own icon, full screen, and no Play Store, App Store or particular browser. The mail stays
@@ -24,11 +27,13 @@ It does not send push notifications.
 ## Requirements
 
 Roundcube 1.6 or later, PHP 7.4 or later, **HTTPS**. Tried with Roundcube 1.7.7, PHP 8.3 and Chromium
-pretending to be a phone; not yet on a real phone.
+pretending to be a phone, with the Elastic and `si_outlook_fluent` skins; not yet on a real phone.
 
 ## Install
 
 ```sh
+git clone https://github.com/TokraCatala/tk-roundcube-pwa
+cd tk-roundcube-pwa
 sudo ./install.sh --url https://webmail.example.com   # finds Roundcube by itself; --path if not
 sudo ./install.sh --status
 sudo ./install.sh --remove
@@ -36,6 +41,9 @@ sudo ./install.sh --remove
 
 The installer puts `pwa_app` **first** in the list of plugins, creates a key of its own for your
 server, checks that Roundcube still starts and, if it does not, puts everything back.
+
+`--url` is only for the check from outside. On a copy of a server whose name still points to the live
+one, leave it out.
 
 On the phone open the webmail and choose «Install app» (Android) or Share → «Add to Home Screen»
 (iPhone).
@@ -48,9 +56,24 @@ On the phone open the webmail and choose «Install app» (Android) or Share → 
 |---|---|---|
 | `pwa_app_name`, `pwa_app_short_name` | product name, «Webmail» | name of the app |
 | `pwa_app_icons` | empty | folder with your own icons |
+| `pwa_app_theme` | `'base'` | theme of the server: icons and colours of the app |
+| `pwa_app_theme_choice` | `true` | each user may pick another one |
 | `pwa_app_install_hint`, `pwa_app_back_button` | `true` | |
 | `pwa_app_share`, `pwa_app_mailto` | `false` | share from other apps, mail links |
 | `pwa_app_device_login` | `false` | sign in with a device password |
+
+## Visual themes
+
+A theme is colours, style and icons, with no code. Two come with it:
+
+- **Same as the webmail** (`base`).
+- **Outlook Fluent (orange)** (`fluent`): for the skin [si_outlook_fluent](https://github.com/siensis/siOutlook).
+  The install notice takes the accent colour you have chosen, light or dark; the icons are orange. On
+  phones it hides the skin's "New mail" button, which lands on the header of an open message: the
+  round button of the list is still there to write.
+
+Each user picks one in Settings → Preferences → User Interface → Phone app. To make a new one:
+[themes/README.md](plugins/pwa_app/themes/README.md).
 
 ## Signing in with a device password
 

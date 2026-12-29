@@ -1,0 +1,14 @@
+/* For the skin si_outlook_fluent: the app's own pieces take the colour chosen in its appearance panel
+   (--of-accent), light and dark. The webmail itself is left as the skin draws it. */
+@media screen and (max-width: 768px), (display-mode: standalone) {
+    html body #pwa-app-hint { background: var(--of-surface, #fff); color: var(--of-text, #242424); border: 1px solid var(--of-stroke, #d1d1d1); }
+    html body #pwa-app-hint .pwa-app-install { background: var(--of-accent, #c25400); color: var(--of-on-accent, #fff); }
+
+    /* phones: the skin's "new mail" button lands on top of the header of an open message.
+       Writing a message stays on the round button of the list */
+    html.layout-phone body #layout-content > .header a.of-newmail,
+    html.layout-phone body #layout-content > .header a.of-newmail + .of-sep { display: none; }
+
+    /* rows of the list: a little taller, easier to hit with a finger */
+    html body #messagelist tbody tr td.subject { padding-top: .6rem; padding-bottom: .6rem; }
+}

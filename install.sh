@@ -1,5 +1,5 @@
 #!/bin/bash
-# roundcube-pwa — installs, updates and removes the plugin pwa_app
+# tk-roundcube-pwa — installs, updates and removes the plugin pwa_app
 #
 #   sudo ./install.sh              installs or updates
 #   sudo ./install.sh --remove     removes it
@@ -59,7 +59,7 @@ T=$(mktemp -d) || exit 1; trap 'rm -rf "${T:?}"' EXIT; chmod 755 "$T"
 mkdir -m 700 "$T/own" || exit 1      # the configuration has passwords: its copies go here
 PHPWEB() { as "$WEB" env HOME=/tmp php -d display_errors=stderr -d error_reporting=5 "$@"; }
 
-A='// >>> roundcube-pwa'; Z='// <<< roundcube-pwa'
+A='// >>> tk-roundcube-pwa'; Z='// <<< tk-roundcube-pwa'
 as "$CO" test -r "$CC" || die "I cannot read $CC"
 is_on() { as "$CO" grep -qxF "$A" "$CC" && [ -f "$RC/plugins/$P/$P.php" ]; }
 set_enabled() { # 1 or 0: one marked block at the end of the configuration
@@ -102,6 +102,7 @@ outside() { # the three files a phone asks for, through the real web server
 }
 
 say "Roundcube $VER in $RC (PHP runs as $WEB)"
+say "tk-roundcube-pwa is a TEST VERSION, not final: try it on a copy of your server first."
 D=$RC/plugins/$P
 [ ! -L "$D" ] || die "$D is a link: I do not touch it"
 case $DO in
@@ -116,12 +117,18 @@ case $DO in
     as "$PO" php -r '$f = $argv[1]; $t = file_get_contents($f); if (!preg_match("/pwa_app_key.\]\s*=/", $t)) { $t .= "\n\$config[\x27pwa_app_key\x27] = \x27\x27;\n"; }
         $t = preg_replace("/(pwa_app_key\x27\]\s*=\s*)\x27\x27/", "\${1}\x27" . base64_encode(random_bytes(32)) . "\x27", $t); file_put_contents($f, $t);' "$D/config.inc.php" || { back; die "I cannot write the key. Everything is as before"; }
     [ "$PO" != "$WEB" ] || as "$PO" chmod 600 "$D/config.inc.php"
+    # themes of your own are kept through an update
+    as "$PO" sh -c 'for t in "$1.old"/themes/*; do [ -d "$t" ] && [ ! -L "$t" ] || continue; [ -e "$1/themes/${t##*/}" ] || cp -R -P -p "$t" "$1/themes/" || exit 1; done' _ "$D" || { back; die "I cannot keep your themes. Everything is as before"; }
     if set_enabled 1 && works $P; then as "$PO" rm -rf "$D.old"; reload_php; good "$P is installed"
     else back; die "It does not work here: ${WHY:-the configuration of Roundcube}. Everything is as before"; fi
     outside || exit 1
     say "On the phone, open the webmail (https) and choose «Install app» (Android) or Share → «Add to Home Screen» (iPhone)." ;;
   remove)
     set_enabled 0 || die "I cannot change $CC"
+    for t in "$D"/themes/*; do
+      [ -d "$t" ] && [ ! -L "$t" ] && [ ! -d "$HERE/plugins/$P/themes/${t##*/}" ] || continue
+      mkdir -p "$HERE/themes-saved" && cp -R -P "$t" "$HERE/themes-saved/" && say "  Your theme «${t##*/}» is saved in $HERE/themes-saved"
+    done
     as "$PO" rm -rf "$D"; reload_php; good "$P is removed. Delete the icon from the phones by hand" ;;
   status)
     if is_on; then if works $P; then good "$P"; else bad "$WHY"; exit 1; fi; outside || exit 1; else say "  $P is not installed"; fi ;;

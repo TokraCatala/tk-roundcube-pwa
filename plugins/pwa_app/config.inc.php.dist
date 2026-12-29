@@ -6,12 +6,15 @@
 $config['pwa_app_name'] = '';
 $config['pwa_app_short_name'] = 'Webmail';
 
-// Colours, as #rrggbb: the bar of the app and the screen while it opens
-$config['pwa_app_theme_color'] = '#f4f4f4';
-$config['pwa_app_background_color'] = '#ffffff';
+// The theme of the app: the name of a folder in themes/ (see themes/README.md).
+// "base" changes nothing and follows the look of the webmail
+$config['pwa_app_theme'] = 'base';
+// Each user can pick another one in Settings > User interface
+$config['pwa_app_theme_choice'] = true;
 
 // A folder of your own with icon-192.png, icon-512.png, maskable-512.png and
-// apple-180.png (tools/make-icons.py makes them from your logo). Empty: the ones included
+// apple-180.png (tools/make-icons.py makes them from your logo). Empty: those of the
+// theme and, if it has none, the ones included
 $config['pwa_app_icons'] = '';
 
 // The bar that offers to install the app on phones and tablets

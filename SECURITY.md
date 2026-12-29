@@ -1,5 +1,8 @@
 # Security
 
+This is a test version that has only run in a lab. Themes (`plugins/pwa_app/themes/`) are style sheets
+and pictures without code; one from somebody else can still restyle the page, so read it first.
+
 Please report a problem in private, with the "Report a vulnerability" button in the repository's
 Security tab, not in a public issue.
 
