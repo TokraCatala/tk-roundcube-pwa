@@ -17,4 +17,10 @@ $labels = [
     'devicefailed' => 'Could not sign in with this device. Check the name and password, or whether the device still exists.',
     'devicedenied' => 'Not from a device: do it in the webmail.',
     'devicenote' => 'Sign in with this device\'s password (mailbox_app-name@domain).',
+    'backtomail' => 'Back to mail',
+    'menu' => 'Menu',
+    'folders' => 'Folders',
+    'back' => 'Back',
+    'moreactions' => 'More actions',
+    'listoptions' => 'List options',
 ];

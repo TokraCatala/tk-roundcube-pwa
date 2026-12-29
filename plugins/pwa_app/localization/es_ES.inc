@@ -17,4 +17,10 @@ $labels = [
     'devicefailed' => 'No se ha podido entrar con este dispositivo. Revisa el nombre y la contraseña, o si el dispositivo sigue dado de alta.',
     'devicedenied' => 'Desde un dispositivo no se puede: hazlo desde el webmail.',
     'devicenote' => 'Entra con la contraseña de este dispositivo (buzón_app-nombre@dominio).',
+    'backtomail' => 'Volver al correo',
+    'menu' => 'Menú',
+    'folders' => 'Carpetas',
+    'back' => 'Atrás',
+    'moreactions' => 'Más acciones',
+    'listoptions' => 'Opciones de la lista',
 ];

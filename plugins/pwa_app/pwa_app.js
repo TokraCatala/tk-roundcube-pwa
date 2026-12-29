@@ -203,6 +203,40 @@
             .prependTo(header);
     }
 
+    // Pages the webmail leaves without any button to get out ("About", errors):
+    // in the installed app there is no address bar, so they get one
+    function wayOut() {
+        var phone = $('html').is('.layout-phone') || (installed && $('html').is('.layout-small'));
+        var stuck = rcmail.env.action === 'about' || $('body').is('.task-error') || $('.messageerror, #message-error').length;
+        if (!phone || !stuck || $('.pwa-app-wayout').length) return;
+
+        $('<a class="pwa-app-wayout" href="./?_task=mail">').text('‹ ' + rcmail.gettext('pwa_app.backtomail')).prependTo(document.body);
+    }
+
+    // Buttons that are only an icon have no name: a screen reader says nothing
+    function names() {
+        var list = {
+            'task-menu-button': 'menu', 'back-sidebar-button': 'folders', 'back-list-button': 'back',
+            'toolbar-menu-button': 'moreactions', 'toolbar-list-button': 'listoptions', 'compose': 'compose'
+        };
+        $.each(list, function (cls, label) {
+            $('a.button.' + cls + ', .floating-action-buttons a.' + cls).each(function () {
+                if (!this.getAttribute('aria-label') && !$.trim(this.innerText)) {
+                    this.setAttribute('aria-label', this.title || rcmail.gettext('pwa_app.' + label));
+                }
+            });
+        });
+    }
+
+    // The phone's "back" closes the menu that is open, as the person expects
+    function closeMenus() {
+        window.addEventListener('popstate', function () {
+            if ($('html').is('.layout-phone, .layout-small')) {
+                $('.popover:visible a.cancel, #layout-menu.popover:visible a.cancel').first().trigger('click');
+            }
+        });
+    }
+
     // Coming back to the app: look for new mail at once
     function resume() {
         var left = 0;
@@ -236,6 +270,9 @@
         new MutationObserver(colour).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
         hint();
         resume();
+        closeMenus();
+        // after the skin has made its buttons
+        window.setTimeout(function () { wayOut(); names(); }, 300);
         if (rcmail.env.action === 'compose') window.setTimeout(sendLater, 0);
         if (rcmail.env.action === 'compose') closeCompose();
         // after the skin has arranged its panels

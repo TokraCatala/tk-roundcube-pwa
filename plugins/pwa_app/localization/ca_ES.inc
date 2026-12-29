@@ -17,4 +17,10 @@ $labels = [
     'devicefailed' => 'No s\'ha pogut entrar amb aquest aparell. Mira el nom i la contrasenya, o si l\'aparell encara hi és.',
     'devicedenied' => 'Des d\'un aparell no es pot: fes-ho des del webmail.',
     'devicenote' => 'Entra amb la contrasenya d\'aquest aparell (bústia_app-nom@domini).',
+    'backtomail' => 'Torna al correu',
+    'menu' => 'Menú',
+    'folders' => 'Carpetes',
+    'back' => 'Enrere',
+    'moreactions' => 'Més accions',
+    'listoptions' => 'Opcions de la llista',
 ];

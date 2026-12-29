@@ -36,6 +36,7 @@ class pwa_app extends rcube_plugin
         require_once __DIR__ . '/lib/pwa_app_device.php';
         $this->device = new pwa_app_device($this->rc);
         $this->add_hook('startup', [$this, 'startup']);
+        $this->add_hook('render_page', [$this, 'render_page']);
         $this->add_hook('preferences_list', [$this, 'preferences_list']);
         $this->add_hook('preferences_save', [$this, 'preferences_save']);
 
@@ -45,6 +46,21 @@ class pwa_app extends rcube_plugin
             $this->include_script('pwa_app.js');
             $this->include_stylesheet('pwa_app.css');
         }
+    }
+
+    /**
+     * The error pages start from an empty page: they need the script again,
+     * or there is no button to get out of them.
+     */
+    public function render_page($args)
+    {
+        if (in_array($args['template'], ['error', 'messageerror'], true)) {
+            $this->add_texts('localization/', true);
+            $this->include_script('pwa_app.js');
+            $this->include_stylesheet('pwa_app.css');
+        }
+
+        return $args;
     }
 
     /**
