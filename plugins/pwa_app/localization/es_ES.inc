@@ -11,6 +11,7 @@ $labels = [
     'offlinetext' => 'Ahora no se puede llegar al servidor de correo. Revisa la conexión y vuelve a intentarlo.',
     'retry' => 'Volver a intentarlo',
     'appblock' => 'Aplicación del móvil',
+    'closecompose' => 'Cerrar el mensaje',
     'theme' => 'Tema',
     'later' => 'Programar',
     'devicefailed' => 'No se ha podido entrar con este dispositivo. Revisa el nombre y la contraseña, o si el dispositivo sigue dado de alta.',

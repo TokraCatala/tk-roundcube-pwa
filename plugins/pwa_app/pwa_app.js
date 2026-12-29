@@ -186,6 +186,23 @@
         setTimeout(place, 0);
     }
 
+    // Phones and tablets: a way out of a message being written, opened by mistake or not.
+    // The webmail itself asks before throwing away what has been written
+    function closeCompose() {
+        var header = $('#layout-content > .header').first();
+        if (!header.length || header.find('.pwa-app-close-compose').length) return;
+
+        var label = rcmail.gettext('pwa_app.closecompose');
+        $('<a class="button icon pwa-app-close-compose" href="#" role="button">')
+            .attr({title: label, 'aria-label': label})
+            .append($('<span class="inner">').text(label))
+            .on('click', function (e) {
+                e.preventDefault();
+                rcmail.command('switch-task', 'mail', this, e);
+            })
+            .prependTo(header);
+    }
+
     // Coming back to the app: look for new mail at once
     function resume() {
         var left = 0;
@@ -220,6 +237,7 @@
         hint();
         resume();
         if (rcmail.env.action === 'compose') window.setTimeout(sendLater, 0);
+        if (rcmail.env.action === 'compose') closeCompose();
         // after the skin has arranged its panels
         if (installed && rcmail.env.pwa_app_back) window.setTimeout(backButton, 0);
     });

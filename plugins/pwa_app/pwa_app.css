@@ -43,4 +43,9 @@ html.layout-phone #si-send-later-menu a.si-preset .si-d {
     font-size: .85em;
 }
 
+/* the cross that leaves a new message: only where the screen is small */
+.header a.button.pwa-app-close-compose::before { font-family: "Icons"; font-weight: 900; content: "\f00d"; }
+html.layout-large .header a.pwa-app-close-compose,
+html.layout-normal .header a.pwa-app-close-compose { display: none; }
+
 .pwa-app-note { margin: 12px 0 0; text-align: center; font-size: .9em; opacity: .8; }

@@ -11,6 +11,7 @@ $labels = [
     'offlinetext' => 'The mail server cannot be reached right now. Check your connection and try again.',
     'retry' => 'Try again',
     'appblock' => 'Phone app',
+    'closecompose' => 'Close the message',
     'theme' => 'Theme',
     'later' => 'Schedule',
     'devicefailed' => 'Could not sign in with this device. Check the name and password, or whether the device still exists.',

@@ -133,6 +133,25 @@ def run():
         _, classes = choose('fluent')
         check('and it can be changed back', 'pwa-app-theme-fluent' in classes.split(), classes)
 
+        # --- leaving a new message on a phone
+        page.goto(URL + '?_task=mail&_action=compose')
+        page.wait_for_selector('.pwa-app-close-compose', timeout=5000)
+        page.wait_for_timeout(1000)
+        page.locator('.pwa-app-close-compose').click()
+        page.wait_for_selector('#messagelist', timeout=8000)
+        check('an empty new message closes with the cross', '_action=compose' not in page.url, page.url)
+        page.goto(URL + '?_task=mail&_action=compose')
+        page.wait_for_selector('#compose-subject')
+        page.wait_for_timeout(1000)
+        page.fill('#compose-subject', 'a mitges')
+        page.locator('.pwa-app-close-compose').click()
+        page.wait_for_timeout(1000)
+        check('with something written it asks first', page.locator('.ui-dialog:visible').count() == 1 and '_action=compose' in page.url, page.url)
+        page.screenshot(path=f'{SHOTS}/7-close.png')
+        page.locator('.ui-dialog:visible button.discard, .ui-dialog:visible button.mainaction').first.click()
+        page.wait_for_timeout(2000)
+        check('and leaves if you say so', '_action=compose' not in page.url, page.url)
+
         # --- no connection
         page.goto(URL + '?_task=mail')
         page.wait_for_selector('#messagelist tbody tr')
