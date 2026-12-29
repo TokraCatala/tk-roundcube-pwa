@@ -61,9 +61,18 @@ html.dark-mode body[data-of-accent] #messagestack .alert-info i::before { color:
 
 .pwa-app-note { margin: 12px 0 0; text-align: center; font-size: .9em; opacity: .8; }
 
-/* the way out of pages that have no button */
+/* the way out of pages that have no button, and room for it */
+body.pwa-app-stuck { padding-bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+body.pwa-app-stuck .floating-action-buttons { bottom: calc(72px + env(safe-area-inset-bottom)); }
 a.pwa-app-wayout {
     position: fixed; z-index: 2000; left: 0; right: 0; bottom: 0; padding: 16px;
     padding-bottom: calc(16px + env(safe-area-inset-bottom)); text-align: center; font-weight: 600;
     background: #242424; color: #fff !important; text-decoration: none;
 }
+
+/* Attachments of a message: their sizes were a shade too faint, and the arrow that
+   opens the options of each one was too narrow for a finger */
+html:not(.dark-mode) .attachment-size,
+html:not(.dark-mode) .image-filesize,
+html:not(.dark-mode) .image-filename { color: #5f6364 !important; }
+html.layout-phone .attachmentslist a.button.dropdown.skip-content { min-width: 28px; }

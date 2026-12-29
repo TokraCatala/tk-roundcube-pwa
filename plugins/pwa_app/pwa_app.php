@@ -12,7 +12,7 @@
  */
 class pwa_app extends rcube_plugin
 {
-    public const VERSION = '0.2.0';
+    public const VERSION = '0.2.1';
 
     private const THEME_NAME = '/^[a-z0-9][a-z0-9_-]{0,31}$/';
 
@@ -40,10 +40,14 @@ class pwa_app extends rcube_plugin
         $this->add_hook('preferences_list', [$this, 'preferences_list']);
         $this->add_hook('preferences_save', [$this, 'preferences_save']);
 
-        if ($this->rc->output->type == 'html' && empty($_REQUEST['_framed'])) {
-            $this->add_texts('localization/', true);
-            $this->head();
-            $this->include_script('pwa_app.js');
+        if ($this->rc->output->type == 'html') {
+            // the app itself lives in the main page; a message, inside a frame, only
+            // needs the styles
+            if (empty($_REQUEST['_framed'])) {
+                $this->add_texts('localization/', true);
+                $this->head();
+                $this->include_script('pwa_app.js');
+            }
             $this->include_stylesheet('pwa_app.css');
         }
     }
@@ -383,7 +387,11 @@ class pwa_app extends rcube_plugin
                 const request = event.request;
                 if (request.method !== 'GET') return;
                 if (request.mode === 'navigate') {
-                    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
+                    // a server that answers "I cannot now" leaves a page with nothing to tap
+                    event.respondWith(fetch(request).then(
+                        answer => [502, 503, 504].includes(answer.status)
+                            ? caches.match(OFFLINE).then(page => page || answer) : answer,
+                        () => caches.match(OFFLINE)));
                 } else if (request.url === new URL(ICON, self.location).href) {
                     event.respondWith(fetch(request).catch(() => caches.match(ICON)));
                 }

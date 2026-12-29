@@ -200,6 +200,7 @@ class pwa_app_device
             // the same line in the log as any failed sign-in, for Fail2Ban
             $error = $this->rc->login_error();
             $this->rc->log_login($device, true, $error);
+            $this->rc->plugins->exec_hook('login_failed', ['code' => $error, 'host' => $host, 'user' => $device]);
             // a mail server that is down is no reason to forget the device
             if ($mailbox === null || $error !== rcmail::ERROR_STORAGE) {
                 $this->forget();

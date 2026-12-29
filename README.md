@@ -14,7 +14,8 @@ on your server; the phone keeps none of it.
 ## What it does
 
 - **Installable**: icon, name, full screen, shortcuts to "Compose" and "Contacts".
-- **Back button** behaves as in an app: it goes back inside the webmail instead of closing it.
+- **Back button** behaves as in an app: it closes what is open (a menu, a message, the folders)
+  one step at a time instead of leaving the webmail.
 - **No connection**: shows a small page of its own. No message is ever stored on the device.
 - **Scheduled sending on phones**: if you use the plugin `si_send_later`, its button, hidden by the
   Elastic skin on small screens, appears in the bottom bar (the picture above). The sending itself is

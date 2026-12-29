@@ -71,28 +71,61 @@
         });
     }
 
-    // The phone's "back" (the Android button or the swipe) closes an open message
-    // or the folders, and returns to the list. Roundcube loads the message frame
-    // adding steps to the history, so "back" behaved differently each time: in the
-    // installed app the frame replaces its page, and only one step is kept per panel
+    // The phone's "back" (the Android button or gesture) closes what is on top, one
+    // thing each time: a dialog, a menu, the search options, an open message or the
+    // folders. With nothing open it leaves the page, as always
     function backButton() {
         var list = document.getElementById('layout-list'),
             content = document.getElementById('layout-content'),
             sidebar = document.getElementById('layout-sidebar'),
             html = document.documentElement.classList,
-            pushed = false, ignore = false;
-
-        if (!list) return;
+            // Android's "back" reaches the page as a close request, without touching the
+            // history. Where the browser has no such thing, a history step stands in for
+            // each open thing ("depth" counts them)
+            watchers = window.CloseWatcher ? [] : null,
+            depth = 0, ignore = false, timer = null, trying = null, loading = null;
 
         function small() {
             return html.contains('layout-phone') || html.contains('layout-small');
         }
 
+        // Menu buttons are links to "#something": each tap added a step to the history,
+        // so "back" seemed to do nothing, or even left the message being read
+        function noSteps(e) {
+            var link = small() && e.target.closest && e.target.closest('a[href^="#"]');
+            // links inside the text of a message keep working
+            if (link && !link.closest('#messagebody, .message-part, .message-htmlpart')) e.preventDefault();
+        }
+        function arrived() {
+            window.clearTimeout(loading);
+            loading = null;
+            later();
+        }
+        function watchFrame() {
+            try { this.contentDocument.addEventListener('click', noSteps, true); } catch (e) {}
+        }
+        document.addEventListener('click', noSteps, true);
+        $('#' + rcmail.env.contentframe).on('load', watchFrame).on('load', arrived).each(watchFrame);
+
+        // Roundcube loads the message frame adding steps to the history too: in the
+        // installed app the frame replaces its page
         var go = rcmail.location_href, frame = rcmail.show_contentframe;
 
         rcmail.location_href = function (url, target, isframe, replace) {
             if (small() && target && target !== window && target.frameElement
                 && target.frameElement.id === this.env.contentframe) {
+                replace = true;
+                // the history step goes in before the frame loads: the entry left behind
+                // keeps the frame empty, so stepping back never brings a closed message back
+                if (!watchers && list && html.contains('layout-phone')) {
+                    window.clearTimeout(loading);
+                    loading = window.setTimeout(arrived, 15000);
+                    step(1);
+                }
+            } else if (depth && !isframe && target === window
+                && !/_download=|_action=(get|download|export)/.test(typeof url === 'string' ? url : $.param(url))) {
+                // leaving with something open: the new page takes the place of our step
+                depth = 0;
                 replace = true;
             }
             return go.call(this, url, target, isframe, replace);
@@ -116,43 +149,159 @@
 
         // the panel that is on top of the list, if any
         function deeper() {
-            if (!small() || open(list)) return null;
-            if (html.contains('layout-phone') && open(sidebar)) return sidebar;
-            return open(content) ? content : null;
+            if (!list || open(list)) return null;
+            var panel = html.contains('layout-phone') && open(sidebar) ? sidebar
+                : (open(content) ? content : null);
+            // only if it leads back to the list: in the settings the side panel is
+            // the first screen, and holding "back" there would trap the reader
+            return panel && panel.querySelector('a.back-list-button') ? panel : null;
+        }
+
+        // what is open on the page, from the bottom up, and how to close each thing
+        function layers() {
+            var all = [], panel;
+
+            function add(el, close) {
+                all.push({el: el, close: close});
+            }
+
+            if (!small()) return all;
+            if ((panel = deeper())) {
+                add(panel, function () { $(panel).find('a.back-list-button').first().trigger('click'); });
+            }
+            $('#searchmenu:visible').each(function () {
+                if (!this.closest('.popover')) {
+                    add(this, function () { $('a.button.options:visible').last().each(function () { this.click(); }); });
+                }
+            });
+            $('.popover:visible').each(function () {
+                var el = this;
+                add(el, function () {
+                    var button = $(el).find(el.id === 'layout-menu' ? 'a.cancel' : '.popover-header a')[0];
+                    button ? button.click() : $('[aria-describedby="' + el.id + '"]').popover('hide');
+                });
+            });
+            $('.ui-dialog:visible').each(function () {
+                var el = this;
+                add(el, function () { $(el).find('.ui-dialog-content').dialog('close'); });
+            });
+            return all;
+        }
+
+        function top() {
+            var all = layers();
+            return all[all.length - 1] || null;
+        }
+
+        // one "back" closes one thing: the one on top
+        function closeTop() {
+            var found = top();
+            window.clearTimeout(loading);
+            loading = null;
+            if (found) {
+                trying = found.el;
+                found.close();
+            }
+            // once it has closed, there may still be something underneath
+            window.clearTimeout(timer);
+            timer = null;
+            later(450);
+        }
+
+        // one close watcher for each open thing, and one inside each frame, because the
+        // request goes to the frame that has the focus
+        function watch(count) {
+            function watcher(Watcher, closed) {
+                var w = new Watcher();
+                w.onclose = function () {
+                    closed(w);
+                    closeTop();
+                };
+                return w;
+            }
+
+            while (watchers.length > count) watchers.pop().destroy();
+            while (watchers.length < count) {
+                watchers.push(watcher(window.CloseWatcher, function (w) {
+                    watchers.splice(watchers.indexOf(w), 1);
+                }));
+            }
+
+            $('iframe').each(function () {
+                try {
+                    var win = this.contentWindow;
+                    if (count && !win.pwa_app_watcher && win.CloseWatcher) {
+                        win.pwa_app_watcher = watcher(win.CloseWatcher, function () { win.pwa_app_watcher = null; });
+                    } else if (!count && win.pwa_app_watcher) {
+                        win.pwa_app_watcher.destroy();
+                        win.pwa_app_watcher = null;
+                    }
+                } catch (e) {}
+            });
+        }
+
+        function step(wanted) {
+            while (depth < wanted) window.history.pushState({pwa_app: ++depth}, '');
+        }
+
+        // how many of our steps are under the current history entry
+        function level() {
+            return (window.history.state && window.history.state.pwa_app) || 0;
+        }
+
+        // take our steps out of the history
+        function unwind() {
+            var steps = level();
+            depth = 0;
+            if (steps) {
+                ignore = true;
+                window.history.go(-steps);
+            }
         }
 
         function sync() {
-            var panel = deeper();
-            if (panel && !pushed) {
-                pushed = true;
-                window.history.pushState({pwa_app: 1}, '');
-            } else if (!panel && pushed) {
-                // closed with the webmail's own buttons: take our step out of the history
-                pushed = false;
-                if (window.history.state && window.history.state.pwa_app) {
-                    ignore = true;
-                    window.history.back();
-                }
+            timer = null;
+            var all = layers(), now = all[all.length - 1];
+            if (!now || now.el !== trying) trying = null;
+            // something that did not close when asked is not held again:
+            // the next "back" leaves the page
+            if (watchers) {
+                watch(trying ? 0 : all.length);
+            } else if (now && !trying) {
+                step(all.length);
+            } else if (!now && depth && !loading) {
+                // everything closed with the webmail's own buttons. With something still
+                // open the spare step stays: going back would reload the message frame
+                unwind();
             }
         }
 
-        window.addEventListener('popstate', function () {
-            if (ignore) {
-                ignore = false;
-                return;
-            }
-            var panel = deeper();
-            pushed = false;
-            if (panel) {
-                $(panel).find('a.back-list-button').first().trigger('click');
-            }
-        });
+        function later(wait) {
+            if (!timer) timer = window.setTimeout(sync, wait || 150);
+        }
 
-        var observer = new MutationObserver(sync);
-        [list, content, sidebar].forEach(function (el) {
-            if (el) observer.observe(el, {attributes: true, attributeFilter: ['class']});
-        });
-        sync();
+        if (!watchers) {
+            window.addEventListener('popstate', function () {
+                var at = level(), back = at < depth;
+                depth = at;
+                if (ignore) ignore = false;
+                else if (back) closeTop();
+            });
+
+            // back on an old step of ours, coming from another page: step over it
+            if (level()) {
+                if (top()) depth = level();
+                else unwind();
+            }
+        }
+
+        new MutationObserver(function () { later(); }).observe(document.body,
+            {subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style']});
+        // a frame that finishes loading changes nothing in this page: listen for it
+        document.addEventListener('load', function (e) {
+            if (e.target.tagName === 'IFRAME') later();
+        }, true);
+        later();
     }
 
     // "Send later" (plugin si_send_later): on small screens Roundcube hides the row
@@ -206,35 +355,44 @@
     // Pages the webmail leaves without any button to get out ("About", errors):
     // in the installed app there is no address bar, so they get one
     function wayOut() {
-        var phone = $('html').is('.layout-phone') || (installed && $('html').is('.layout-small'));
-        var stuck = rcmail.env.action === 'about' || $('body').is('.task-error') || $('.messageerror, #message-error').length;
-        if (!phone || !stuck || $('.pwa-app-wayout').length) return;
+        var small = $('html').is('.layout-phone') || (installed && $('html').is('.layout-small'));
+        var stuck = rcmail.env.action === 'about' || $('body').is('.task-error');
+        if (!small || !stuck || $('.pwa-app-wayout').length) return;
 
-        $('<a class="pwa-app-wayout" href="./?_task=mail">').text('‹ ' + rcmail.gettext('pwa_app.backtomail')).prependTo(document.body);
+        $('body').addClass('pwa-app-stuck');
+        $('<a class="pwa-app-wayout" href="./?_task=mail">').text('‹ ' + rcmail.gettext('pwa_app.backtomail')).appendTo(document.body);
     }
 
-    // Buttons that are only an icon have no name: a screen reader says nothing
+    // Buttons that are only an icon, and fields without a label, have no name:
+    // a screen reader says nothing
     function names() {
-        var list = {
-            'task-menu-button': 'menu', 'back-sidebar-button': 'folders', 'back-list-button': 'back',
-            'toolbar-menu-button': 'moreactions', 'toolbar-list-button': 'listoptions', 'compose': 'compose'
-        };
-        $.each(list, function (cls, label) {
-            $('a.button.' + cls + ', .floating-action-buttons a.' + cls).each(function () {
-                if (!this.getAttribute('aria-label') && !$.trim(this.innerText)) {
-                    this.setAttribute('aria-label', this.title || rcmail.gettext('pwa_app.' + label));
-                }
+        var list = [
+            ['a.button.task-menu-button', 'menu'], ['a.button.back-sidebar-button', 'folders'],
+            ['a.button.back-list-button', 'back'], ['a.button.toolbar-menu-button', 'moreactions'],
+            ['a.button.toolbar-list-button', 'listoptions'], ['.floating-action-buttons a', 'compose'],
+            ['a.dropdown', 'moreactions']
+        ];
+        $.each(list, function (i, item) {
+            $(item[0]).each(function () {
+                // a button that is not shown yet reports the text the style will hide later
+                if (this.getAttribute('aria-label') || (this.offsetWidth && $.trim(this.innerText))) return;
+                this.setAttribute('aria-label',
+                    this.title || $.trim(this.textContent) || rcmail.gettext('pwa_app.' + item[1]));
             });
         });
+        $('#composebody').not('[aria-label]').attr('aria-label', rcmail.gettext('pwa_app.messagetext'));
+        $('.recipient-input input').not('[aria-label]').each(function () {
+            var label = $.trim($(this).closest('.form-group').children('label').first().text());
+            if (label) this.setAttribute('aria-label', label);
+        });
     }
 
-    // The phone's "back" closes the menu that is open, as the person expects
-    function closeMenus() {
-        window.addEventListener('popstate', function () {
-            if ($('html').is('.layout-phone, .layout-small')) {
-                $('.popover:visible a.cancel, #layout-menu.popover:visible a.cancel').first().trigger('click');
-            }
-        });
+    // Android: the webmail forbids zooming with two fingers. iPhones allow it anyway,
+    // and there the same limit stops the page jumping when a field is tapped
+    function zoom() {
+        var meta = $('meta[name="viewport"]');
+        if (!/Android/.test(navigator.userAgent) || !meta.length) return;
+        meta.attr('content', meta.attr('content').replace(/,?\s*(maximum-scale|user-scalable)\s*=\s*[^,;\s]+/g, ''));
     }
 
     // Coming back to the app: look for new mail at once
@@ -270,9 +428,16 @@
         new MutationObserver(colour).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
         hint();
         resume();
-        closeMenus();
-        // after the skin has made its buttons
-        window.setTimeout(function () { wayOut(); names(); }, 300);
+        zoom();
+        // after the skin has made its buttons, and again when it makes more
+        var naming = null;
+        window.setTimeout(function () {
+            wayOut();
+            names();
+            new MutationObserver(function () {
+                if (!naming) naming = window.setTimeout(function () { naming = null; names(); }, 300);
+            }).observe(document.body, {subtree: true, childList: true});
+        }, 300);
         if (rcmail.env.action === 'compose') window.setTimeout(sendLater, 0);
         if (rcmail.env.action === 'compose') closeCompose();
         // after the skin has arranged its panels

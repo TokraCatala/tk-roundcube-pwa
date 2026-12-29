@@ -23,4 +23,5 @@ $labels = [
     'back' => 'Atrás',
     'moreactions' => 'Más acciones',
     'listoptions' => 'Opciones de la lista',
+    'messagetext' => 'Texto del mensaje',
 ];

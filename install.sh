@@ -116,7 +116,10 @@ case $DO in
     # the key for "stay signed in" with a device password, one of its own for this server
     as "$PO" php -r '$f = $argv[1]; $t = file_get_contents($f); if (!preg_match("/pwa_app_key.\]\s*=/", $t)) { $t .= "\n\$config[\x27pwa_app_key\x27] = \x27\x27;\n"; }
         $t = preg_replace("/(pwa_app_key\x27\]\s*=\s*)\x27\x27/", "\${1}\x27" . base64_encode(random_bytes(32)) . "\x27", $t); file_put_contents($f, $t);' "$D/config.inc.php" || { back; die "I cannot write the key. Everything is as before"; }
-    [ "$PO" != "$WEB" ] || as "$PO" chmod 600 "$D/config.inc.php"
+    # the key is in it: nobody else on the machine needs to read it
+    if [ "$PO" = "$WEB" ]; then as "$PO" chmod 600 "$D/config.inc.php"
+    elif [ -n "$ROOT" ] && [ "$PO" = root ]; then chgrp "$(id -gn "$WEB")" "$D/config.inc.php" && chmod 640 "$D/config.inc.php"
+    fi
     # themes of your own are kept through an update
     as "$PO" sh -c 'for t in "$1.old"/themes/*; do [ -d "$t" ] && [ ! -L "$t" ] || continue; [ -e "$1/themes/${t##*/}" ] || cp -R -P -p "$t" "$1/themes/" || exit 1; done' _ "$D" || { back; die "I cannot keep your themes. Everything is as before"; }
     if set_enabled 1 && works $P; then as "$PO" rm -rf "$D.old"; reload_php; good "$P is installed"
