@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 — 30 December 2026 (test version)
+## 0.3.1 — 30 December 2026
 
 - On Android the app asked for the password every time it was closed. Android opens an installed app as a
   visit from another site, and the "stay signed in" cookie was `SameSite=Strict`: it was not sent. Now it

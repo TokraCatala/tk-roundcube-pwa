@@ -137,7 +137,6 @@ outside() { # the three files a phone asks for, through the real web server
 }
 
 say "Roundcube $VER in $RC (PHP runs as $WEB)"
-say "tk-roundcube-pwa is a TEST VERSION, not final: try it on a copy of your server first."
 D=$RC/plugins/$P
 [ ! -L "$D" ] || die "$D is a link: I do not touch it"
 case $DO in

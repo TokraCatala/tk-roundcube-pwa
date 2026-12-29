@@ -1,7 +1,7 @@
 # Security
 
-This is a test version: tried in a lab and on one live server, without an outside audit. Themes (`plugins/pwa_app/themes/`) are style sheets
-and pictures without code; one from somebody else can still restyle the page, so read it first.
+Tried in a lab and on one live server, without an outside audit. Themes (`plugins/pwa_app/themes/`) are
+style sheets and pictures without code; one from somebody else can still restyle the page, so read it first.
 
 Please report a problem in private, with the "Report a vulnerability" button in the repository's
 Security tab, not in a public issue.

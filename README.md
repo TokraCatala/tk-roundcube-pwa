@@ -2,9 +2,8 @@
 
 [Català](README.ca.md)
 
-> **⚠️ Test version, not final.** Tried in a lab, on a copy of a server with Ubuntu 26.04 and on one live
-> server; still very little on real phones. Try it on a copy of your server first. Design and options may
-> still change.
+> Tried in a lab, on a copy of a server with Ubuntu 26.04 and on one live server; still little on real
+> phones. Back up your server before installing it.
 
 A Roundcube plugin that lets you install your own webmail on Android, iPhone and computers as an app
 (a PWA): its own icon, full screen, and no Play Store, App Store or particular browser. The mail stays

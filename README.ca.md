@@ -2,9 +2,8 @@
 
 [English](README.md)
 
-> **⚠️ Versió de proves, no definitiva.** S'ha provat en un laboratori, en una còpia d'un servidor amb
-> Ubuntu 26.04 i en un servidor de veritat; en mòbils de veritat, encara molt poc. Prova-la primer en una
-> còpia del servidor. El disseny i les opcions encara poden canviar.
+> Provat en un laboratori, en una còpia d'un servidor amb Ubuntu 26.04 i en un servidor de veritat; en
+> mòbils de veritat, encara poc. Fes una còpia del teu servidor abans d'instal·lar-lo.
 
 Un plugin de Roundcube per instal·lar el teu propi correu web a Android, iPhone i ordinadors com una
 aplicació (una PWA): amb icona pròpia, a pantalla completa, i sense Play Store, App Store ni cap
