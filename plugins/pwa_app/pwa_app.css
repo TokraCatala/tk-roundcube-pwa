@@ -48,4 +48,15 @@ html.layout-phone #si-send-later-menu a.si-preset .si-d {
 html.layout-large .header a.pwa-app-close-compose,
 html.layout-normal .header a.pwa-app-close-compose { display: none; }
 
+/* Contrast, skin si_outlook_fluent (it marks <body> with data-of-accent):
+   the cross of the phone menu was white on light grey, and in dark mode the
+   round buttons and notices were white on light orange */
+html:not(.dark-mode) body[data-of-accent] #layout-menu a.button.cancel,
+html:not(.dark-mode) body[data-of-accent] #layout-menu a.button.cancel::before { color: var(--of-text, #242424) !important; }
+html.dark-mode body[data-of-accent] .floating-action-buttons a.button,
+html.dark-mode body[data-of-accent] .floating-action-buttons a.button::before,
+html.dark-mode body[data-of-accent] #messagestack .alert-info,
+html.dark-mode body[data-of-accent] #messagestack .alert-info *,
+html.dark-mode body[data-of-accent] #messagestack .alert-info i::before { color: #1f1f1f !important; }
+
 .pwa-app-note { margin: 12px 0 0; text-align: center; font-size: .9em; opacity: .8; }
