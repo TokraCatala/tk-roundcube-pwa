@@ -32,17 +32,22 @@ $config['pwa_app_mailto'] = false;
 
 // Signing in with a DEVICE PASSWORD, as a mail app does: no phone code, and the
 // installed app stays signed in. Those sessions cannot reach the settings that
-// protect the account, nor another account. OFF unless you turn it on, and it
-// also needs the mail server to accept device passwords from the address below
-// and from nowhere else on this machine (see README).
+// protect the account: identity_switch, managesieve, password and enigma do not
+// run in them. The app can keep several mailboxes and go from one to another,
+// each with its own device password (never through identity_switch). With identity_switch, pwa_app must
+// come before it in the list of plugins (install.sh does that), or this stays
+// off. OFF unless you turn it on, and it also needs the mail server to accept
+// device passwords from the address below and from nowhere else on this
+// machine (see README).
 $config['pwa_app_device_login'] = false;
 // 32 random bytes in base64 (install.sh makes it): head -c 32 /dev/urandom | base64
 $config['pwa_app_key'] = '';
 // Which device names may use the webmail, and the mailbox they belong to (first
-// part plus second). Only names that begin with "app": mailbox_app-phone@domain.
+// part plus second). Only "app" and names that begin with "app-":
+// mailbox_app-phone@domain.
 // Let only those in from the address below in the mail server too, so that the
 // password of an ordinary mail program never opens the webmail
-$config['pwa_app_device_pattern'] = '/^([^@_]+)_app[a-z0-9.-]*(@[^@]+)?$/';
+$config['pwa_app_device_pattern'] = '/^([^@_]+)_app(?:-[a-z0-9.-]*)?(@[^@]+)?$/';
 // The local address that only these sessions connect from (and to). The mail
 // server must listen on it too: it does if it listens everywhere
 $config['pwa_app_device_from'] = '127.0.0.2';

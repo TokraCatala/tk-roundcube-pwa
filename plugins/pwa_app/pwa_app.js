@@ -407,14 +407,71 @@
         });
     }
 
-    // Device password: the installed app asks to stay signed in
+    // Device password: the installed app asks to stay signed in. With mailboxes already
+    // kept, this page adds one more, or leads back to them
     function deviceLogin() {
-        var user = $('#rcmloginuser'), form = user.closest('form');
+        var user = $('#rcmloginuser'), form = user.closest('form'), adding = !!rcmail.env.pwa_app_adding;
         if (!user.length || !rcmail.env.pwa_app_device) return;
 
-        if (installed) {
+        if (installed || adding) {
             $('<input type="hidden" name="_pwa_keep" value="1">').appendTo(form);
-            $('<p class="pwa-app-note">').text(rcmail.gettext('pwa_app.devicenote')).appendTo(form);
+            $('<p class="pwa-app-note">').text(rcmail.gettext(adding ? 'pwa_app.addnote' : 'pwa_app.devicenote')).appendTo(form);
+        }
+        if (adding) $('<input type="hidden" name="_pwa_add" value="1">').appendTo(form);
+        if (rcmail.env.pwa_app_saved) {
+            $('<p class="pwa-app-note">').append($('<a href="./">').text('‹ ' + rcmail.gettext('pwa_app.backtoaccounts')))
+                .appendTo(form);
+        }
+    }
+
+    // Several mailboxes in the app: where the address was, a list to go from one to
+    // another, to add one or to take one out. Each one has its own device password
+    function accounts() {
+        var list = rcmail.env.pwa_app_accounts, current = rcmail.env.pwa_app_account;
+        if (!list || !list.length || rcmail.env.task !== 'mail' || rcmail.env.action) return;
+
+        var select = $('<select class="pwa-app-accounts">').attr('aria-label', rcmail.gettext('pwa_app.account')),
+            name = '';
+
+        $.each(list, function (i, account) {
+            $('<option>').val(account.id).text(account.name).appendTo(select);
+            if (account.id === current) name = account.name;
+        });
+        $('<option value="+">').text(rcmail.gettext('pwa_app.addaccount')).appendTo(select);
+        if (list.length > 1) $('<option value="-">').text(rcmail.gettext('pwa_app.removeaccount')).appendTo(select);
+        select.val(current);
+
+        // a real form post, with the token of the session
+        function ask(what, account) {
+            var form = $('<form method="post" action="./?_task=mail&_action=plugin.pwa_app_account">').hide();
+            $.each({_token: rcmail.env.request_token, _do: what, _account: account || ''}, function (key, value) {
+                $('<input type="hidden">').attr('name', key).val(value).appendTo(form);
+            });
+            rcmail.set_busy(true, 'loading');
+            form.appendTo(document.body)[0].submit();
+        }
+
+        select.on('change', function () {
+            var value = this.value;
+            if (value === '+') {
+                select.val(current);
+                ask('add');
+            } else if (value === '-') {
+                select.val(current);
+                // as an element, not as a string: a dialog reads strings as HTML
+                var question = rcmail.gettext('pwa_app.removeconfirm').replace('$name', function () { return name; });
+                rcmail.confirm_dialog($('<p>').text(question), 'pwa_app.remove', function () { ask('remove'); }, {button_class: 'delete'});
+            } else if (value !== current) {
+                ask('switch', value);
+            }
+        });
+
+        // the skin may have moved the address to another bar: the list goes with it
+        var title = $('.header-title.username').first();
+        if (title.length) {
+            title.empty().addClass('pwa-app-accounts-title').append(select);
+        } else {
+            $('#layout-sidebar > .header').first().append(select);
         }
     }
 
@@ -425,6 +482,7 @@
     $(function () {
         colour();
         if (rcmail.env.task === 'login') deviceLogin();
+        accounts();
         new MutationObserver(colour).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
         hint();
         resume();

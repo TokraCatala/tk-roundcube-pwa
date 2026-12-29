@@ -3,6 +3,6 @@
     "type": "roundcube-plugin",
     "description": "Install Roundcube as an app on Android, iPhone and computers, without any app store",
     "license": "GPL-3.0-or-later",
-    "version": "0.2.1",
+    "version": "0.3.1",
     "require": { "php": ">=7.4.0", "roundcube/plugin-installer": ">=0.1.3" }
 }

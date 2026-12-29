@@ -24,4 +24,12 @@ $labels = [
     'moreactions' => 'More actions',
     'listoptions' => 'List options',
     'messagetext' => 'Message text',
+    'account' => 'Account',
+    'addaccount' => 'Add an account…',
+    'removeaccount' => 'Remove this account…',
+    'removeconfirm' => 'Remove $name from this app? The mailbox and its mail are not touched.',
+    'remove' => 'Remove',
+    'addnote' => 'To add an account, sign in with the name and password of the "App" device of the other mailbox (mailbox_app@domain). That mailbox must have signed in to the webmail at least once.',
+    'backtoaccounts' => 'Back to my accounts',
+    'devicename' => 'Adding an account needs the name of a device (mailbox_app@domain), not the ordinary address.',
 ];

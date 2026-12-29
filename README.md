@@ -2,8 +2,9 @@
 
 [Català](README.ca.md)
 
-> **⚠️ Test version, not final.** Only tried in a lab with a simulated phone: not yet on any real
-> phone or live server. Try it on a copy of your server first. Design and options may still change.
+> **⚠️ Test version, not final.** Tried in a lab, on a copy of a server with Ubuntu 26.04 and on one live
+> server; still very little on real phones. Try it on a copy of your server first. Design and options may
+> still change.
 
 A Roundcube plugin that lets you install your own webmail on Android, iPhone and computers as an app
 (a PWA): its own icon, full screen, and no Play Store, App Store or particular browser. The mail stays
@@ -28,7 +29,7 @@ It does not send push notifications.
 ## Requirements
 
 Roundcube 1.6 or later, PHP 7.4 or later, **HTTPS**. Tried with Roundcube 1.7.7, PHP 8.3 and Chromium
-pretending to be a phone, with the Elastic and `si_outlook_fluent` skins; not yet on a real phone.
+pretending to be a phone, with the Elastic and `si_outlook_fluent` skins; and with PHP 8.5 and Ubuntu 26.04.
 
 ## Install
 
@@ -85,12 +86,27 @@ from the mailbox one, which is only accepted from the webmail.
 **without the second factor**, and the installed app stays signed in. Treat it as you treat the phone:
 if the phone is lost, remove that device on the server.
 
+The browser of a device session never holds Roundcube's session cookie, only one that the plugin
+understands: without the plugin the session is not accepted. Remove it with `install.sh --remove`, which
+also ends those sessions (Roundcube's `login` task does not check its own cookie, so after removing the
+files by hand, delete the sessions too). Other tasks, such as a calendar, stay closed unless listed in
+`pwa_app_device_tasks`.
+
 What such a session cannot do: change the second factor, passwords, filters, identities or the webmail
-settings that protect the account, or switch to another account.
+settings that protect the account. The plugins `identity_switch`,
+`managesieve`, `password` and `enigma` do not run in it. `identity_switch` needs one more thing: in the
+list of plugins, `pwa_app` must come before it (`install.sh` puts it there), or device sign-in stays off.
+Otherwise `identity_switch` could keep a device password as if it were the mailbox's.
+
+**More than one mailbox in the app.** In the installed app, where the address was (above the folders, or in the top bar with some skins)
+there is a list: change mailbox, add one, or take one out. Each mailbox signs in with the password of its
+own «app» device, and a change ends the session and signs in to the other one. Up to 5 mailboxes, in the
+same encrypted cookie. A device removed on the server takes only its own mailbox out of the app; signing
+out takes them all out. There is no new-mail notice for a mailbox that is not on screen.
 
 How it works:
 
-1. Devices are named `mailbox_app-something@domain`. Other device names cannot use the webmail.
+1. Devices are named `mailbox_app@domain` or `mailbox_app-something@domain`. Other device names cannot use the webmail.
 2. The mail server must accept those devices from **one extra local address** (`127.0.0.2`) that only
    these sessions use. In the passwd-file:
 
@@ -105,9 +121,12 @@ How it works:
 The device password is checked by the mail server at every request: remove the device and the app is
 out at once (with `auth_cache_size = 0`). If the app is closed for a while, the password comes back
 from a cookie of the phone, encrypted with a key that only the server has (AES-256-GCM, `HttpOnly`,
-`Secure`, `SameSite=Strict`, 30 days).
+`Secure`, `SameSite=Lax`, 30 days from the last time). Signing out deletes that cookie from the phone, but a copy
+somebody took earlier keeps working until it expires or **the device is removed on the server**.
 
-Tried with Dovecot 2.3. With Dovecot 2.4, try it on a copy of your server first.
+**[Step by step, with Dovecot 2.4](docs/device-login.md)**: every command, how to check it and how to undo it.
+
+Tried with Dovecot 2.3 and 2.4.2.
 
 ## Security of the public files
 
@@ -123,6 +142,9 @@ In a disposable machine or container, never on a real server:
 sudo tests/lab.sh /path/to/a/complete/roundcube
 python3 tests/test_pwa.py http://localhost:8088 /tmp/shots
 python3 tests/test_device.py
+python3 tests/test_review.py /path/to/the/lab/roundcube
+python3 tests/test_accounts.py http://localhost:8088 /path/to/the/lab/roundcube
+python3 tests/test_reopen.py
 ```
 
 They need Dovecot 2.3, PHP with SQLite, and Playwright with Chromium.

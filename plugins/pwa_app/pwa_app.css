@@ -61,6 +61,17 @@ html.dark-mode body[data-of-accent] #messagestack .alert-info i::before { color:
 
 .pwa-app-note { margin: 12px 0 0; text-align: center; font-size: .9em; opacity: .8; }
 
+/* several mailboxes: the list that takes the place of the address */
+.header-title.pwa-app-accounts-title { overflow: visible; }
+select.pwa-app-accounts {
+    max-width: 100%; min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: inherit;
+    font: inherit; text-overflow: ellipsis; cursor: pointer;
+}
+/* with a mouse there is no need for a finger-sized list, and some skins give the address a low bar */
+html.layout-large select.pwa-app-accounts, html.layout-normal select.pwa-app-accounts { min-height: 32px; height: 32px; }
+select.pwa-app-accounts option { background: #fff; color: #212529; }
+html.dark-mode select.pwa-app-accounts option { background: #21292c; color: #c5d1d3; }
+
 /* the way out of pages that have no button, and room for it */
 body.pwa-app-stuck { padding-bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
 body.pwa-app-stuck .floating-action-buttons { bottom: calc(72px + env(safe-area-inset-bottom)); }

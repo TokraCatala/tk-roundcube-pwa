@@ -12,7 +12,7 @@
  */
 class pwa_app extends rcube_plugin
 {
-    public const VERSION = '0.2.1';
+    public const VERSION = '0.3.1';
 
     private const THEME_NAME = '/^[a-z0-9][a-z0-9_-]{0,31}$/';
 
@@ -35,6 +35,10 @@ class pwa_app extends rcube_plugin
         $this->load_config();
         require_once __DIR__ . '/lib/pwa_app_device.php';
         $this->device = new pwa_app_device($this->rc);
+        if (!empty($_SESSION['pwa_app_device'])) {
+            // before they start: see pwa_app_device
+            $this->device->leave_out($this->api);
+        }
         $this->add_hook('startup', [$this, 'startup']);
         $this->add_hook('render_page', [$this, 'render_page']);
         $this->add_hook('preferences_list', [$this, 'preferences_list']);
@@ -130,11 +134,32 @@ class pwa_app extends rcube_plugin
         $this->rc->output->set_env('pwa_app_device', $this->device->enabled());
 
         if ($this->device->enabled()) {
-            if (isset($_GET['_pwa_failed'])) {
+            $this->accounts_env();
+            if (($_GET['_pwa_add'] ?? '') === 'name') {
+                $this->rc->output->show_message('pwa_app.devicename', 'warning');
+            } elseif (isset($_GET['_pwa_failed'])) {
                 $this->rc->output->show_message('pwa_app.devicefailed', 'warning');
             } elseif (isset($_GET['_pwa_denied'])) {
                 $this->rc->output->show_message('pwa_app.devicedenied', 'notice');
             }
+        }
+    }
+
+    // The mailboxes kept in the app: the switcher in the mail, and on the sign-in
+    // page the way back to them. Only their addresses go to the page
+    private function accounts_env()
+    {
+        $current = (string) ($_SESSION['pwa_app_device'] ?? '');
+
+        if ($current !== '' && $this->rc->task === 'mail') {
+            $accounts = $this->device->accounts();
+            if (in_array($current, array_column($accounts, 'id'), true)) {
+                $this->rc->output->set_env('pwa_app_accounts', $accounts);
+                $this->rc->output->set_env('pwa_app_account', $current);
+            }
+        } elseif ($current === '' && $this->rc->task === 'login' && $this->device->accounts()) {
+            $this->rc->output->set_env('pwa_app_saved', true);
+            $this->rc->output->set_env('pwa_app_adding', isset($_GET['_pwa_add']));
         }
     }
 

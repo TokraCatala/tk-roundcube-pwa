@@ -44,6 +44,12 @@ userdb {
 namespace inbox {
   inbox = yes
 }
+# no delay that grows with each failed sign-in: the tests compare times
+service anvil {
+  unix_listener anvil-auth-penalty {
+    mode = 0
+  }
+}
 service imap-login {
   inet_listener imap {
     port = 10143
@@ -79,12 +85,15 @@ chown -R rcweb:rcweb "$RC"
 echo "\$config['pwa_app_device_login'] = true;" >>"$RC/plugins/pwa_app/config.inc.php"
 
 nohup python3 -I "$HERE/fakesmtp.py" </dev/null >"$L/smtp.out" 2>&1 &
-# no router script, or static.php does not work
+# no router script, or static.php does not work. No opcache: the tests change the
+# configuration and expect the very next request to see it
 cd "$RC"
-nohup runuser -u rcweb -- env PHP_CLI_SERVER_WORKERS=4 php -S localhost:8088 -t public_html </dev/null >"$L/php.log" 2>&1 &
+nohup runuser -u rcweb -- env PHP_CLI_SERVER_WORKERS=4 php -d opcache.enable=0 -S localhost:8088 -t public_html </dev/null >"$L/php.log" 2>&1 &
 chmod 711 "$L"
 sleep 2
 echo "Lab ready at http://localhost:8088  (anna@example.test / prova)"
 echo "  python3 $HERE/test_pwa.py http://localhost:8088 /tmp/shots"
 echo "  python3 $HERE/test_device.py"
+echo "  python3 $HERE/test_accounts.py"
+echo "  python3 $HERE/test_reopen.py"
 echo "  to stop it:  pkill -f 'fakesmtp.py|localhost:8088'; pkill -f $L/dovecot.conf"

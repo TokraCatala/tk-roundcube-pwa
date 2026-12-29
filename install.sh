@@ -61,11 +61,17 @@ PHPWEB() { as "$WEB" env HOME=/tmp php -d display_errors=stderr -d error_reporti
 
 A='// >>> tk-roundcube-pwa'; Z='// <<< tk-roundcube-pwa'
 as "$CO" test -r "$CC" || die "I cannot read $CC"
+# without its closing line, taking the block out would take everything after it
+if as "$CO" grep -q "^$A" "$CC" && ! as "$CO" grep -q "^$Z" "$CC"; then
+  die "In $CC the line «$A» has lost its closing line «$Z». Put it back after the line that follows, or take both out, and try again. Nothing was changed."
+fi
 is_on() { as "$CO" grep -qxF "$A" "$CC" && [ -f "$RC/plugins/$P/$P.php" ]; }
 set_enabled() { # 1 or 0: one marked block at the end of the configuration
   as "$CO" cat "$CC" >"$T/own/old" || return 1
   sed -e "\|^$A|,\|^$Z|d" "$T/own/old" | php -r '$t = rtrim(stream_get_contents(STDIN)); if (substr($t, -2) === "?>") { $t = rtrim(substr($t, 0, -2)); } echo $t, "\n";' >"$T/own/new"
-  [ "$1" = 0 ] || printf '%s\n%s\n%s\n' "$A" "\$config['plugins'] = array_values(array_unique(array_merge(['$P'], (array) (\$config['plugins'] ?? []))));" "$Z" >>"$T/own/new"
+  # first in the list, except for the plugins that guard the second factor and must stay ahead
+  local list="(array) (\$config['plugins'] ?? [])"
+  [ "$1" = 0 ] || printf '%s\n%s\n%s\n' "$A" "\$config['plugins'] = array_values(array_unique(array_merge(array_values(array_intersect($list, ['tokra_codi', 'twofactor_gauthenticator'])), ['$P'], $list)));" "$Z" >>"$T/own/new"
   php -l "$T/own/new" >/dev/null 2>&1 || return 1
   cmp -s "$T/own/old" "$T/own/new" && return 0
   as "$CO" sh -c 'cat >"$1"' _ "$CC" <"$T/own/new" 2>/dev/null && as "$CO" cat "$CC" | cmp -s - "$T/own/new" && return 0
@@ -86,6 +92,35 @@ echo "fine\n";
 PHP
 chmod 644 "$T/check.php"
 works() { WHY=$(PHPWEB "$T/check.php" "$RC" "$@" 2>&1 >"$T/out" | grep -v '^$' | tail -1 | cut -c1-200); grep -qx fine "$T/out"; }
+# Ends the open sessions of device passwords, if Roundcube keeps them in its database
+cat >"$T/sessions.php" <<'PHP'
+<?php
+$_SERVER['REMOTE_ADDR'] = '127.0.0.1'; define('INSTALL_PATH', rtrim($argv[1], '/') . '/'); chdir(INSTALL_PATH);
+require INSTALL_PATH . 'program/include/iniset.php';
+$rc = rcmail::get_instance(0, 'cli');
+if ($rc->config->get('session_storage', 'db') !== 'db') { echo "other\n"; exit; }
+$db = $rc->get_dbh(); $table = $db->table_name('session', true); $ids = [];
+$r = $db->query("SELECT sess_id, vars FROM $table");
+while ($r && ($row = $db->fetch_assoc($r))) {
+    if (strpos((string) base64_decode($row['vars']), 'pwa_app_device|') !== false) { $ids[] = $row['sess_id']; }
+}
+foreach ($ids as $id) { $db->query("DELETE FROM $table WHERE sess_id = ?", $id); }
+if (!$r || $db->is_error()) { fwrite(STDERR, "the sessions cannot be read\n"); exit(1); }
+echo "fine\n";
+PHP
+chmod 644 "$T/sessions.php"
+end_sessions() {
+  case $(PHPWEB "$T/sessions.php" "$RC" 2>/dev/null) in
+    fine) return 0 ;;
+    other) say "  Sessions are not in the database here: restart where they are kept, to end those of device passwords" ;;
+    *) bad "I could not end the open sessions of device passwords" ;;
+  esac
+}
+# device sign-in off, before the files go away
+device_off() {
+  [ -f "$D/config.inc.php" ] || return 0
+  as "$PO" sh -c 'printf "\n\$config[\047pwa_app_device_login\047] = false;\n" >>"$1"' _ "$D/config.inc.php" || return 1
+}
 reload_php() {
   local u; [ -n "$ROOT" ] && command -v systemctl >/dev/null || return 0
   for u in $(systemctl list-units --plain --no-legend --state=active 'php*fpm*.service' 2>/dev/null | awk '{print $1}'); do systemctl reload "$u" 2>/dev/null; done; return 0
@@ -109,30 +144,39 @@ case $DO in
   install)
     works || die "This Roundcube does not start from the command line, so I cannot check anything. Nothing was changed. It says: $WHY"
     was=0; is_on && was=1
-    as "$PO" sh -c '[ ! -d "$1" ] || { rm -rf "$1.old"; mv "$1" "$1.old"; }' _ "$D" || die "I cannot write in $RC/plugins"
-    back() { set_enabled $was; as "$PO" sh -c 'rm -rf "$1"; [ ! -d "$1.old" ] || mv "$1.old" "$1"' _ "$D"; reload_php; }
-    tar -C "$HERE/plugins" --owner=0 --group=0 -cf - "$P" | as "$PO" sh -c 'umask 022; tar -C "$1" --no-same-owner --no-same-permissions -xf -' _ "$RC/plugins" || { back; die "I cannot copy the files. Everything is as before"; }
-    if [ -f "$D.old/config.inc.php" ]; then as "$PO" cp -p "$D.old/config.inc.php" "$D/config.inc.php"; else as "$PO" cp "$D/config.inc.php.dist" "$D/config.inc.php"; fi
+    N=$D.new
+    as "$PO" sh -c 'rm -rf "$1" && mkdir "$1"' _ "$N" || die "I cannot write in $RC/plugins"
+    back() { set_enabled $was; as "$PO" sh -c 'if [ -d "$1.old" ]; then rm -rf "$1" && mv "$1.old" "$1"; elif [ "$2" = 0 ]; then rm -rf "$1"; fi; rm -rf "$1.new"' _ "$D" "$had"; reload_php; }
+    had=0; [ ! -d "$D" ] || had=1
+    tar -C "$HERE/plugins/$P" --owner=0 --group=0 -cf - . | as "$PO" sh -c 'umask 022; tar -C "$1" --no-same-owner --no-same-permissions -xf -' _ "$N" || { back; die "I cannot copy the files. Everything is as before"; }
+    if [ -f "$D/config.inc.php" ]; then as "$PO" cp -p "$D/config.inc.php" "$N/config.inc.php"; else as "$PO" cp "$N/config.inc.php.dist" "$N/config.inc.php"; fi
     # the key for "stay signed in" with a device password, one of its own for this server
     as "$PO" php -r '$f = $argv[1]; $t = file_get_contents($f); if (!preg_match("/pwa_app_key.\]\s*=/", $t)) { $t .= "\n\$config[\x27pwa_app_key\x27] = \x27\x27;\n"; }
-        $t = preg_replace("/(pwa_app_key\x27\]\s*=\s*)\x27\x27/", "\${1}\x27" . base64_encode(random_bytes(32)) . "\x27", $t); file_put_contents($f, $t);' "$D/config.inc.php" || { back; die "I cannot write the key. Everything is as before"; }
+        $t = preg_replace("/(pwa_app_key\x27\]\s*=\s*)\x27\x27/", "\${1}\x27" . base64_encode(random_bytes(32)) . "\x27", $t);
+        // the earlier default also let in names like "apple": only the default is changed
+        $t = str_replace("\x27/^([^@_]+)_app[a-z0-9.-]*(@[^@]+)?$/\x27", "\x27/^([^@_]+)_app(?:-[a-z0-9.-]*)?(@[^@]+)?$/\x27", $t);
+        file_put_contents($f, $t);' "$N/config.inc.php" || { back; die "I cannot write the key. Everything is as before"; }
     # the key is in it: nobody else on the machine needs to read it
-    if [ "$PO" = "$WEB" ]; then as "$PO" chmod 600 "$D/config.inc.php"
-    elif [ -n "$ROOT" ] && [ "$PO" = root ]; then chgrp "$(id -gn "$WEB")" "$D/config.inc.php" && chmod 640 "$D/config.inc.php"
+    if [ "$PO" = "$WEB" ]; then as "$PO" chmod 600 "$N/config.inc.php"
+    elif [ -n "$ROOT" ] && [ "$PO" = root ]; then chgrp "$(id -gn "$WEB")" "$N/config.inc.php" && chmod 640 "$N/config.inc.php"
     fi
     # themes of your own are kept through an update
-    as "$PO" sh -c 'for t in "$1.old"/themes/*; do [ -d "$t" ] && [ ! -L "$t" ] || continue; [ -e "$1/themes/${t##*/}" ] || cp -R -P -p "$t" "$1/themes/" || exit 1; done' _ "$D" || { back; die "I cannot keep your themes. Everything is as before"; }
+    as "$PO" sh -c 'for t in "$1"/themes/*; do [ -d "$t" ] && [ ! -L "$t" ] || continue; [ -e "$1.new/themes/${t##*/}" ] || cp -R -P -p "$t" "$1.new/themes/" || exit 1; done' _ "$D" || { back; die "I cannot keep your themes. Everything is as before"; }
+    as "$PO" sh -c 'rm -rf "$1.old"; [ ! -d "$1" ] || mv "$1" "$1.old"; mv "$1.new" "$1"' _ "$D" || { back; die "I cannot put the new files. Everything is as before"; }
     if set_enabled 1 && works $P; then as "$PO" rm -rf "$D.old"; reload_php; good "$P is installed"
     else back; die "It does not work here: ${WHY:-the configuration of Roundcube}. Everything is as before"; fi
     outside || exit 1
     say "On the phone, open the webmail (https) and choose «Install app» (Android) or Share → «Add to Home Screen» (iPhone)." ;;
   remove)
+    # in this order, so that no device session is ever left without the plugin
+    device_off || die "I cannot write in $D"
+    end_sessions
     set_enabled 0 || die "I cannot change $CC"
     for t in "$D"/themes/*; do
       [ -d "$t" ] && [ ! -L "$t" ] && [ ! -d "$HERE/plugins/$P/themes/${t##*/}" ] || continue
       mkdir -p "$HERE/themes-saved" && cp -R -P "$t" "$HERE/themes-saved/" && say "  Your theme «${t##*/}» is saved in $HERE/themes-saved"
     done
-    as "$PO" rm -rf "$D"; reload_php; good "$P is removed. Delete the icon from the phones by hand" ;;
+    as "$PO" rm -rf "$D"; reload_php; end_sessions; good "$P is removed. Delete the icon from the phones by hand" ;;
   status)
     if is_on; then if works $P; then good "$P"; else bad "$WHY"; exit 1; fi; outside || exit 1; else say "  $P is not installed"; fi ;;
 esac

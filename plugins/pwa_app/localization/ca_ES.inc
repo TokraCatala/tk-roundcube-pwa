@@ -24,4 +24,12 @@ $labels = [
     'moreactions' => 'Més accions',
     'listoptions' => 'Opcions de la llista',
     'messagetext' => 'Text del missatge',
+    'account' => 'Compte',
+    'addaccount' => 'Afegeix un compte…',
+    'removeaccount' => 'Treu aquest compte…',
+    'removeconfirm' => 'Vols treure $name d\'aquesta app? La bústia i els seus correus no es toquen.',
+    'remove' => 'Treu',
+    'addnote' => 'Per afegir un compte, entra amb el nom i la contrasenya de l\'aparell «App» de l\'altra bústia (bústia_app@domini). Aquella bústia ha d\'haver entrat alguna vegada al webmail.',
+    'backtoaccounts' => 'Torna als meus comptes',
+    'devicename' => 'Per afegir un compte cal el nom d\'un aparell (bústia_app@domini), no l\'adreça normal.',
 ];

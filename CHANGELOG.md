@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.3.1 — 30 December 2026 (test version)
+
+- On Android the app asked for the password every time it was closed. Android opens an installed app as a
+  visit from another site, and the "stay signed in" cookie was `SameSite=Strict`: it was not sent. Now it
+  is `Lax`. The first time after updating, sign in once more.
+- A link from another site cannot choose the mailbox, nor make the app forget the mailboxes.
+- New guide, [docs/device-login.md](docs/device-login.md): staying signed in with Dovecot 2.4, step by step.
+
+## 0.3.0 — 29 December 2026 (test version)
+
+Several mailboxes in the installed app.
+
+- Where the address was, above the folders, there is now a list: change from one mailbox to another, add
+  one, or take one out. Each mailbox signs in with its own device password; `identity_switch` stays off
+  in device sessions.
+- A change ends the session and signs in to the other mailbox from nothing, as opening the app does.
+- A removed device, or a refused password, takes only its own mailbox out of the app; signing out takes
+  them all out.
+- Up to 5 mailboxes, kept in the same encrypted cookie. A sign-in kept by 0.2 is carried over.
+
+## 0.2.2 — 29 December 2026 (test version)
+
+Fixes from an independent review of device sign-in.
+
+- A device session now works only while the plugin runs: the browser gets a session cookie that only
+  the plugin understands, never Roundcube's own. Before, removing or disabling the plugin left open
+  device sessions with no limits at all.
+- `install.sh --remove` turns device sign-in off and ends the open device sessions first.
+- Signing out after the session had expired left the saved sign-in on the phone.
+- The saved sign-in is deleted only when the mail server refuses the password or the mailbox is gone,
+  not when the server is down or the mailbox is locked for a while.
+- A sign-in for a mailbox that does not exist takes as long as a wrong password.
+- **Changed default** for device names: only `app` and `app-…`. Before, a name like `apple` also
+  matched. `install.sh` updates the old default; a pattern of your own is kept.
+- The app's shortcuts (new message, contacts) work after signing in again from the saved sign-in.
+- `install.sh` keeps plugins that guard the second factor ahead of `pwa_app`, and swaps the new
+  files in at once.
+- With `identity_switch`, a device could not get in: once the account had saved its password, the
+  session was opened with the password of the mailbox. `identity_switch`, `managesieve`, `password` and
+  `enigma` no longer run in device sessions, and every connection uses the device's own password. This
+  also stops `identity_switch` from keeping a device password as the mailbox's; for that, `pwa_app` must
+  come before it in the list of plugins (`install.sh` puts it there).
+- In a device session, the Settings page showed an error every minute, and saved replies could not be
+  put into a message.
+- A link from another site no longer ends a device session, and a sign-out link without the request
+  token no longer forgets the device.
+- The certificate of a mail server reached by TLS is checked against its configured name.
+- `install.sh` leaves the configuration alone if the closing line of its block is missing.
+
 ## 0.2.1 — 29 December 2026 (test version)
 
 A review of the whole plugin.

@@ -104,7 +104,7 @@ def run():
         page.screenshot(path=f'/tmp/shots/7-device.png')
         kept = cookie(ctx)
         check('the app gets its cookie: hidden from scripts, this site only',
-              bool(kept) and kept['httpOnly'] and kept['sameSite'] == 'Strict' and PASSWORD not in kept['value'], kept)
+              bool(kept) and kept['httpOnly'] and kept['sameSite'] == 'Lax' and PASSWORD not in kept['value'], kept)
 
         forget_session(ctx)
         page.goto(URL)

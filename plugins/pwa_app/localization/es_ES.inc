@@ -24,4 +24,12 @@ $labels = [
     'moreactions' => 'Más acciones',
     'listoptions' => 'Opciones de la lista',
     'messagetext' => 'Texto del mensaje',
+    'account' => 'Cuenta',
+    'addaccount' => 'Añadir una cuenta…',
+    'removeaccount' => 'Quitar esta cuenta…',
+    'removeconfirm' => '¿Quitar $name de esta app? El buzón y sus correos no se tocan.',
+    'remove' => 'Quitar',
+    'addnote' => 'Para añadir una cuenta, entra con el nombre y la contraseña del dispositivo «App» del otro buzón (buzón_app@dominio). Ese buzón tiene que haber entrado alguna vez en el webmail.',
+    'backtoaccounts' => 'Volver a mis cuentas',
+    'devicename' => 'Para añadir una cuenta hace falta el nombre de un dispositivo (buzón_app@dominio), no la dirección normal.',
 ];
