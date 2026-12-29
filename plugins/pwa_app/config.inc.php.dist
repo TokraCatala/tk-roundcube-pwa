@@ -1,0 +1,49 @@
+<?php
+
+// pwa_app. Copy to config.inc.php and change what you want.
+
+// Full name, and the short one under the icon (empty: the product name, and "Webmail")
+$config['pwa_app_name'] = '';
+$config['pwa_app_short_name'] = 'Webmail';
+
+// Colours, as #rrggbb: the bar of the app and the screen while it opens
+$config['pwa_app_theme_color'] = '#f4f4f4';
+$config['pwa_app_background_color'] = '#ffffff';
+
+// A folder of your own with icon-192.png, icon-512.png, maskable-512.png and
+// apple-180.png (tools/make-icons.py makes them from your logo). Empty: the ones included
+$config['pwa_app_icons'] = '';
+
+// The bar that offers to install the app on phones and tablets
+$config['pwa_app_install_hint'] = true;
+
+// In the installed app, the phone's "back" closes the message or the folders
+$config['pwa_app_back_button'] = true;
+
+// Both off unless you want them. Each one is one more way in from outside.
+// "Share" from another app opens a new message. The shared text travels in the
+// address, so it stays written in the log of your web server.
+$config['pwa_app_share'] = false;
+// The app offers to open the mailto: links of the device
+$config['pwa_app_mailto'] = false;
+
+// Signing in with a DEVICE PASSWORD, as a mail app does: no phone code, and the
+// installed app stays signed in. Those sessions cannot reach the settings that
+// protect the account, nor another account. OFF unless you turn it on, and it
+// also needs the mail server to accept device passwords from the address below
+// and from nowhere else on this machine (see README).
+$config['pwa_app_device_login'] = false;
+// 32 random bytes in base64 (install.sh makes it): head -c 32 /dev/urandom | base64
+$config['pwa_app_key'] = '';
+// Which device names may use the webmail, and the mailbox they belong to (first
+// part plus second). Only names that begin with "app": mailbox_app-phone@domain.
+// Let only those in from the address below in the mail server too, so that the
+// password of an ordinary mail program never opens the webmail
+$config['pwa_app_device_pattern'] = '/^([^@_]+)_app[a-z0-9.-]*(@[^@]+)?$/';
+// The local address that only these sessions connect from (and to). The mail
+// server must listen on it too: it does if it listens everywhere
+$config['pwa_app_device_from'] = '127.0.0.2';
+// Days without opening the app before it asks for the password again
+$config['pwa_app_device_days'] = 30;
+// Other tasks a device session may use, for example ['calendar']
+$config['pwa_app_device_tasks'] = [];

@@ -1,0 +1,42 @@
+#pwa-app-hint {
+    position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 1100;
+    display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 14px; border-radius: 12px;
+    background: #2c363a; color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); font-size: 15px; line-height: 1.35;
+}
+#pwa-app-hint span { flex: 1; }
+#pwa-app-hint button { border: 0; border-radius: 8px; min-height: 44px; font: inherit; cursor: pointer; }
+#pwa-app-hint .pwa-app-install { background: #37beff; color: #06222e; padding: 0 16px; font-weight: bold; }
+#pwa-app-hint .pwa-app-close { background: transparent; color: inherit; min-width: 44px; font-size: 24px; }
+
+/* "Send later" in the bottom bar of small screens (pwa_app.js moves it there) */
+.footer .buttons a.button.pwa-app-later::before { font-family: "Icons"; font-weight: 400; content: "\f017"; }
+
+/* Phones: the names of the fields of a new message are not cut off */
+@media screen and (max-width: 480px) {
+    .compose-headers > .form-group > label.col-2 { flex: 0 0 6.4em; max-width: 6.4em; padding-right: 4px; }
+    .compose-headers > .form-group > .col-10 { flex: 1; max-width: none; min-width: 0; }
+}
+
+/* Phones: the buttons of a dialog show their whole name under the icon */
+html.layout-phone .ui-dialog .ui-dialog-buttonpane button.btn { height: auto; min-height: 48px; }
+
+/* Phones: in the "send later" menu the date goes under the name, not off the screen */
+html.layout-phone #si-send-later-menu a.si-preset {
+    /* si_send_later puts name and date side by side with !important: on a phone the date goes below */
+    display: flex !important;
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: auto;
+    line-height: 1.4;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+html.layout-phone #si-send-later-menu a.si-preset .si-d {
+    flex-basis: 100%;
+    margin: 0;
+    padding-left: 3.2em;
+    font-size: .85em;
+}
+
+.pwa-app-note { margin: 12px 0 0; text-align: center; font-size: .9em; opacity: .8; }
